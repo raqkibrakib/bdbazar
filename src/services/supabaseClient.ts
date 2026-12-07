@@ -153,7 +153,13 @@ export async function testSupabaseConnection(
   }
 
   try {
-    const tempClient = createClient(url, anonKey);
+    const tempClient = createClient(url, anonKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    });
     // Probe bazarbd_kv_store first
     const { error } = await tempClient.from('bazarbd_kv_store').select('key').limit(1);
 

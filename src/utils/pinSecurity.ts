@@ -136,7 +136,23 @@ export function formatSupabaseNetworkError(err: unknown): string {
         : '';
   const status =
     err && typeof err === 'object' && 'status' in err ? Number((err as any).status) : 0;
+  const code =
+    err && typeof err === 'object' && 'code' in err && typeof (err as any).code === 'string'
+      ? String((err as any).code)
+      : '';
   const lower = rawMsg.toLowerCase();
+
+  if (
+    code === 'PGRST205' ||
+    code === '42P01' ||
+    lower.includes('pgrst205') ||
+    lower.includes('bazarbd_kv_store') ||
+    lower.includes('schema cache') ||
+    lower.includes('could not find the table') ||
+    lower.includes('does not exist')
+  ) {
+    return 'Supabase-এ "bazarbd_kv_store" টেবিলটি এখনো তৈরি হয়নি (অথবা Schema Cache রিফ্রেশ হয়নি)। প্রজেক্টের SQL Editor-এ SQL স্ক্রিপ্টটি পেস্ট করে Run দিন, তারপর আবার চেষ্টা করুন।';
+  }
 
   if (
     status === 402 ||

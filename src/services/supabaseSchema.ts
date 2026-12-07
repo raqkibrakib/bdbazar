@@ -3,10 +3,56 @@
  * Includes all 18 tables, Foreign Keys, Indexes, Triggers, and Row-Level Security (RLS) Policies.
  */
 
+export const BAZARBD_QUICK_KV_SQL = `-- BazarBD Quick Setup: Permanent Cloud Storage Table + RLS + Schema Reload
+CREATE TABLE IF NOT EXISTS public.bazarbd_kv_store (
+    key VARCHAR(100) PRIMARY KEY,
+    value JSONB NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+ALTER TABLE public.bazarbd_kv_store ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public read bazarbd_kv_store" ON public.bazarbd_kv_store;
+CREATE POLICY "Public read bazarbd_kv_store" ON public.bazarbd_kv_store
+    FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Public insert bazarbd_kv_store" ON public.bazarbd_kv_store;
+CREATE POLICY "Public insert bazarbd_kv_store" ON public.bazarbd_kv_store
+    FOR INSERT WITH CHECK (key IN ('products', 'prices', 'markets', 'categories', 'integrations', 'activity_logs', 'alerts', 'admin_pin_hash'));
+
+DROP POLICY IF EXISTS "Public update bazarbd_kv_store" ON public.bazarbd_kv_store;
+CREATE POLICY "Public update bazarbd_kv_store" ON public.bazarbd_kv_store
+    FOR UPDATE USING (key IN ('products', 'prices', 'markets', 'categories', 'integrations', 'activity_logs', 'alerts', 'admin_pin_hash'))
+    WITH CHECK (key IN ('products', 'prices', 'markets', 'categories', 'integrations', 'activity_logs', 'alerts', 'admin_pin_hash'));
+
+NOTIFY pgrst, 'reload schema';`;
+
 export const BAZARBD_SUPABASE_SQL = `-- ==============================================================================
 -- BazarBD (বাজারবিডি) – Complete Supabase PostgreSQL Schema & Security Rules
 -- Production-Ready DDL with Tables, Foreign Keys, Indexes, and RLS Policies
 -- ==============================================================================
+
+-- 0. PRIMARY CLOUD SYNC STORE (Run first so instant sync works immediately)
+CREATE TABLE IF NOT EXISTS public.bazarbd_kv_store (
+    key VARCHAR(100) PRIMARY KEY,
+    value JSONB NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+ALTER TABLE public.bazarbd_kv_store ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public read bazarbd_kv_store" ON public.bazarbd_kv_store;
+CREATE POLICY "Public read bazarbd_kv_store" ON public.bazarbd_kv_store
+    FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Public insert bazarbd_kv_store" ON public.bazarbd_kv_store;
+CREATE POLICY "Public insert bazarbd_kv_store" ON public.bazarbd_kv_store
+    FOR INSERT WITH CHECK (key IN ('products', 'prices', 'markets', 'categories', 'integrations', 'activity_logs', 'alerts', 'admin_pin_hash'));
+
+DROP POLICY IF EXISTS "Public update bazarbd_kv_store" ON public.bazarbd_kv_store;
+CREATE POLICY "Public update bazarbd_kv_store" ON public.bazarbd_kv_store
+    FOR UPDATE USING (key IN ('products', 'prices', 'markets', 'categories', 'integrations', 'activity_logs', 'alerts', 'admin_pin_hash'))
+    WITH CHECK (key IN ('products', 'prices', 'markets', 'categories', 'integrations', 'activity_logs', 'alerts', 'admin_pin_hash'));
 
 -- Enable UUID extension
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
@@ -323,29 +369,6 @@ CREATE POLICY "Admins have full price control" ON public.market_prices
         )
     );
 
--- 19. BAZARBD CLOUD SYNC STORE (Instant persistence for Catalog, Prices & Hashed Admin PIN across devices/cookie clears)
-CREATE TABLE IF NOT EXISTS public.bazarbd_kv_store (
-    key VARCHAR(100) PRIMARY KEY,
-    value JSONB NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
-ALTER TABLE public.bazarbd_kv_store ENABLE ROW LEVEL SECURITY;
-
--- Allow public read & safe upsert (No DELETE allowed for anonymous visitors)
-DROP POLICY IF EXISTS "Public read bazarbd_kv_store" ON public.bazarbd_kv_store;
-CREATE POLICY "Public read bazarbd_kv_store" ON public.bazarbd_kv_store
-    FOR SELECT USING (true);
-
-DROP POLICY IF EXISTS "Public insert bazarbd_kv_store" ON public.bazarbd_kv_store;
-CREATE POLICY "Public insert bazarbd_kv_store" ON public.bazarbd_kv_store
-    FOR INSERT WITH CHECK (key IN ('products', 'prices', 'markets', 'categories', 'integrations', 'activity_logs', 'alerts', 'admin_pin_hash'));
-
-DROP POLICY IF EXISTS "Public update bazarbd_kv_store" ON public.bazarbd_kv_store;
-CREATE POLICY "Public update bazarbd_kv_store" ON public.bazarbd_kv_store
-    FOR UPDATE USING (key IN ('products', 'prices', 'markets', 'categories', 'integrations', 'activity_logs', 'alerts', 'admin_pin_hash'))
-    WITH CHECK (key IN ('products', 'prices', 'markets', 'categories', 'integrations', 'activity_logs', 'alerts', 'admin_pin_hash'));
-
 -- ------------------------------------------------------------------------------
 -- SUPABASE REALTIME REPLICATION ENABLEMENT (Idempotent)
 -- ------------------------------------------------------------------------------
@@ -374,4 +397,6 @@ BEGIN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.bazarbd_kv_store;
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
+
+NOTIFY pgrst, 'reload schema';
 `;

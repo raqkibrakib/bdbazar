@@ -91,7 +91,11 @@ test('formatSupabaseNetworkError translates Failed to fetch, 402 quota errors, a
   const quotaMsg = formatSupabaseNetworkError({ status: 402, message: 'You have exceeded your plan quota (Egress Exceeded)' });
   assert.equal(quotaMsg.includes('402'), true);
 
-  const pgMsg = formatSupabaseNetworkError('relation "bazarbd_kv_store" does not exist');
-  assert.equal(pgMsg, 'relation "bazarbd_kv_store" does not exist');
+  const pgrstMsg = formatSupabaseNetworkError({ code: 'PGRST205', message: "Could not find the table 'public.bazarbd_kv_store' in the schema cache" });
+  assert.equal(pgrstMsg.includes('bazarbd_kv_store'), true);
+  assert.equal(pgrstMsg.includes('SQL Editor'), true);
+
+  const pgMsg = formatSupabaseNetworkError('permission denied for row-level security');
+  assert.equal(pgMsg, 'permission denied for row-level security');
 });
 
